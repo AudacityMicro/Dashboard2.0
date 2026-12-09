@@ -27,12 +27,12 @@ jobs:
         run: python watch/scripts/test.py
       - name: Install pinned Arduino toolchain and vendor libraries
         run: python watch/scripts/watch.py setup
+      - name: Exercise and render actual LVGL screens
+        run: python watch/scripts/test_ui.py
       - name: Vendor display and touch smoke build
         run: python watch/scripts/watch.py check-hardware
       - name: Build watch firmware
         run: python watch/scripts/watch.py build
-      - name: Exercise and render actual LVGL screens
-        run: python watch/scripts/test_ui.py
       - uses: actions/upload-artifact@v4
         with:
           name: watch-os-sx1262
