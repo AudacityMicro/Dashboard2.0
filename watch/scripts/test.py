@@ -26,5 +26,5 @@ else:
 build = ROOT / "build" / "tests"
 build.mkdir(parents=True, exist_ok=True)
 executable = build / ("model-tests.exe" if os.name == "nt" else "model-tests")
-subprocess.run([*command, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic", str(ROOT / "tests" / "model_tests.cpp"), "-o", str(executable)], check=True)
+subprocess.run([*command, "-std=c++17", "-UNDEBUG", "-Wall", "-Wextra", "-Werror", "-pedantic", str(ROOT / "tests" / "model_tests.cpp"), "-o", str(executable)], check=True)
 subprocess.run([str(executable)], check=True)

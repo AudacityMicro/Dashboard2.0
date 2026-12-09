@@ -21,7 +21,7 @@ if not lvgl.exists():
     raise SystemExit("Run python watch/scripts/watch.py setup first.")
 build = ROOT / "build" / "ui-tests"
 build.mkdir(parents=True, exist_ok=True)
-common = ["-O1", "-I" + str(lvgl), '-DLV_CONF_PATH="' + (ROOT / "tests" / "lv_conf.h").as_posix() + '"']
+common = ["-O1", "-UNDEBUG", "-I" + str(lvgl), '-DLV_CONF_PATH="' + (ROOT / "tests" / "lv_conf.h").as_posix() + '"']
 # Compile each language with its own driver. GCC's C++ driver can override the
 # language selection of .c inputs when a mixed-language response file is used.
 version = subprocess.check_output([*c_command, "--version"])

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#ifdef NDEBUG
+#error "Behavior tests require assertions; compile with -UNDEBUG."
+#endif
 #include "../firmware/WatchOS/Model.h"
 #include <cassert>
 #include <iostream>

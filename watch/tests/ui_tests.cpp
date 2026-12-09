@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#ifdef NDEBUG
+#error "UI tests require assertions; compile with -UNDEBUG."
+#endif
 #include "../firmware/WatchOS/UI.h"
 #include <cassert>
 #include <fstream>
@@ -152,7 +155,9 @@ int main() {
     click("Battery & device"); screenshot(ui, "device-info");
     ui.ring(3); screenshot(ui, "alarm-alert");
     assert(ui.alerting()); ui.endAlert(); ui.tick(); assert(!ui.alerting());
-    for (int i = 0; i < 100; ++i) { ui.action(Action::Next); ui.tick(); }
-    assert(!lv_mem_test());
+    for (int i = 0; i < 100; ++i) {
+        ui.action(Action::Next); ui.tick();
+        assert(lv_obj_get_child_count(lv_screen_active()) == 1); // No abandoned screen roots/popups.
+    }
     std::cout << "Passed: real LVGL screens, pointer swipes, scroll ownership, editors, invalid date, persistence failure, reordering, alerts, 100 navigation cycles\n";
 }
