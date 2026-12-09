@@ -5,6 +5,7 @@
 #include <iostream>
 #include <vector>
 #include <cstring>
+#include <cstdio>
 using namespace watch;
 struct MemoryStore : StateStore {
     bool fail = false;
@@ -22,13 +23,21 @@ std::vector<uint32_t> pixels(410 * 502);
 static lv_point_t touch{0, 0};
 static bool pressed = false;
 static lv_indev_t *pointer = nullptr;
+static unsigned reads = 0, gestures = 0;
+static std::string inputTrace;
 static void readTouch(lv_indev_t *, lv_indev_data_t *data) {
+    ++reads;
     data->point = touch; data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 static void advance(UI &ui) {
     // Exactly one sample per motion step; extra polls at the same coordinate
     // would insert artificial pauses and reset LVGL's gesture velocity.
     lv_tick_inc(33); lv_indev_read(pointer); lv_timer_handler(); ui.tick();
+    lv_point_t point{}; lv_indev_get_point(pointer, &point);
+    char sample[160];
+    snprintf(sample, sizeof(sample), "tick=%u point=%d,%d state=%d gesture=%d scrolling=%d\n", lv_tick_get(), point.x, point.y,
+             lv_indev_get_state(pointer), lv_indev_get_gesture_dir(pointer), lv_indev_get_scroll_obj(pointer) != nullptr);
+    inputTrace += sample;
 }
 static void swipe(UI &ui, int x1, int y1, int x2, int y2) {
     touch = {x1, y1}; pressed = true; advance(ui);
@@ -43,6 +52,10 @@ lv_obj_t *findText(lv_obj_t *object, const char *text) {
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
         if (auto *found = findText(lv_obj_get_child(object, i), text)) return found;
     return nullptr;
+}
+void dumpLabels(lv_obj_t *object) {
+    if (lv_obj_check_type(object, &lv_label_class)) std::cerr << "label: " << lv_label_get_text(object) << '\n';
+    for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) dumpLabels(lv_obj_get_child(object, i));
 }
 void click(const char *text) {
     auto *object = findText(lv_screen_active(), text);
@@ -72,6 +85,7 @@ int main() {
     pointer = lv_indev_create();
     lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER); lv_indev_set_read_cb(pointer, readTouch);
     lv_indev_set_mode(pointer, LV_INDEV_MODE_EVENT);
+    lv_indev_add_event_cb(pointer, [](lv_event_t *) { ++gestures; }, LV_EVENT_GESTURE, nullptr);
     State state; MemoryStore store; FakeHardware hardware;
     UI ui(state, store, hardware);
     ui.begin([] {}, [](bool) {}, [] {});
@@ -91,7 +105,15 @@ int main() {
     click("Save date & time"); ui.tick();
     assert(hardware.clockSets == 1 && hardware.clockValid);
     ui.action(Action::Home); screenshot(ui, "watch-face");
+    auto *page = lv_obj_get_child(lv_screen_active(), 0);
+    const bool gestureBubbles = lv_obj_is_gesture_bubble(page);
+    lv_area_t bounds{}; lv_obj_get_coords(page, &bounds);
     swipe(ui, 330, 250, 70, 250);
+    if (!findText(lv_screen_active(), "Alarms")) {
+        std::cerr << inputTrace << "reads=" << reads << " gestures=" << gestures << " page bubble=" << gestureBubbles
+                  << " bounds=" << bounds.x1 << ',' << bounds.y1 << ',' << bounds.x2 << ',' << bounds.y2 << '\n';
+        dumpLabels(lv_screen_active());
+    }
     assert(findText(lv_screen_active(), "Alarms"));
     swipe(ui, 70, 40, 330, 40);
     assert(!findText(lv_screen_active(), "Alarms"));
