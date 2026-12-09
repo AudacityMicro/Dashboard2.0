@@ -21,11 +21,14 @@ struct FakeHardware : Hardware {
 std::vector<uint32_t> pixels(410 * 502);
 static lv_point_t touch{0, 0};
 static bool pressed = false;
+static lv_indev_t *pointer = nullptr;
 static void readTouch(lv_indev_t *, lv_indev_data_t *data) {
     data->point = touch; data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 static void advance(UI &ui) {
-    for (int i = 0; i < 3; ++i) { lv_tick_inc(20); lv_timer_handler(); ui.tick(); }
+    // Exactly one sample per motion step; extra polls at the same coordinate
+    // would insert artificial pauses and reset LVGL's gesture velocity.
+    lv_tick_inc(33); lv_indev_read(pointer); lv_timer_handler(); ui.tick();
 }
 static void swipe(UI &ui, int x1, int y1, int x2, int y2) {
     touch = {x1, y1}; pressed = true; advance(ui);
@@ -66,8 +69,9 @@ int main() {
     lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
     lv_display_set_buffers(display, pixels.data(), nullptr, pixels.size() * 4, LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(display, flush);
-    auto *pointer = lv_indev_create();
+    pointer = lv_indev_create();
     lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER); lv_indev_set_read_cb(pointer, readTouch);
+    lv_indev_set_mode(pointer, LV_INDEV_MODE_EVENT);
     State state; MemoryStore store; FakeHardware hardware;
     UI ui(state, store, hardware);
     ui.begin([] {}, [](bool) {}, [] {});

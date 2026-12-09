@@ -71,7 +71,6 @@ private:
     void command(int command, lv_event_t *event);
     static void clicked(lv_event_t *event);
     static void gesture(lv_event_t *event);
-    static void contentGesture(lv_event_t *event);
     static void activity(lv_event_t *event);
 };
 } // namespace watch

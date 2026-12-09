@@ -134,6 +134,7 @@ void UI::render() {
     lv_obj_set_style_bg_color(root_, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(root_, LV_OPA_COVER, 0);
     lv_obj_set_scrollable(root_, false);
+    lv_obj_set_gesture_bubble(root_, false);
     lv_obj_add_event_cb(root_, activity, LV_EVENT_ALL, nullptr);
     lv_obj_add_event_cb(root_, gesture, LV_EVENT_GESTURE, nullptr);
     dirty_ = false; gestures_ = true;
@@ -161,7 +162,6 @@ void UI::render() {
     // for page gestures and downward back gestures, even when content scrolls.
     lv_obj_set_scroll_dir(body_, LV_DIR_VER);
     lv_obj_add_event_cb(body_, activity, LV_EVENT_ALL, nullptr);
-    lv_obj_add_event_cb(body_, contentGesture, LV_EVENT_GESTURE, nullptr);
     if (panel_ == Panel::Main) (this->*module().create)();
     else switch (panel_) {
         case Panel::Clock: clockEditor(); break;
@@ -354,6 +354,13 @@ void UI::gesture(lv_event_t *) {
     auto *input = lv_indev_active();
     if (!input) return;
     const auto direction = lv_indev_get_gesture_dir(input);
+    // LVGL delivers gestures directly to the first ancestor that stops gesture
+    // bubbling. Inspect the original pressed object, not the gesture target,
+    // so vertical movement in a list never opens/closes a page's details.
+    if (direction == LV_DIR_TOP || direction == LV_DIR_BOTTOM) {
+        for (auto *object = lv_indev_get_active_obj(); object; object = lv_obj_get_parent(object))
+            if (object == ui.body_) return;
+    }
     if (direction == LV_DIR_LEFT || direction == LV_DIR_RIGHT) {
         ui.route(adjacent(ui.state_.settings, ui.screen_, direction == LV_DIR_LEFT ? 1 : -1));
     } else if (direction == LV_DIR_BOTTOM && ui.panel_ != Panel::Main) ui.route(ui.screen_);
@@ -362,12 +369,6 @@ void UI::gesture(lv_event_t *) {
         else ui.route(ui.screen_, Panel::Clock);
     }
     lv_indev_wait_release(input);
-}
-void UI::contentGesture(lv_event_t *event) {
-    auto *input = lv_indev_active();
-    if (!input) return;
-    const auto direction = lv_indev_get_gesture_dir(input);
-    if (direction == LV_DIR_TOP || direction == LV_DIR_BOTTOM) lv_event_stop_bubbling(event);
 }
 void UI::command(int cmd, lv_event_t *event) {
     if (!cmd) return;

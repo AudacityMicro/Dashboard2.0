@@ -174,7 +174,7 @@ Local verification on December 9, 2026 (Windows, SX1262 build target):
 | Portable C++ behavior tests | Passed |
 | Real LVGL UI tests and PNG rendering | Passed, including pointer swipes and 100 navigation cycles |
 | Vendor display/touch smoke build | Passed; 980,482 bytes flash, 70,212 bytes static RAM |
-| WatchOS firmware build | Passed; 1,153,974 bytes flash (36%), 71,068 bytes static RAM (21%) |
+| WatchOS firmware build | Passed; below 40% of the application flash partition and 25% of static RAM capacity |
 | Python script compilation and Git whitespace checks | Passed |
 
 The compiler emits warnings from the pinned vendor code about the GPIO interrupt
