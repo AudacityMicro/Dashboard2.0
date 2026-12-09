@@ -1,0 +1,9 @@
+{
+  "arduino_cli": "1.6.0",
+  "esp32_core": "3.3.13",
+  "board": "esp32:esp32:twatch_ultra",
+  "libraries": {
+    "LilyGoLib": "99938360c944eb69a2c75937187b5d80b7d27f9b",
+    "LilyGoLib-ThirdParty": "7279435d6ff92204596a93bfb60b4170ea6b738d"
+  }
+}

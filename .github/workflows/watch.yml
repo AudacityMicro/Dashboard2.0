@@ -1,0 +1,49 @@
+name: Watch firmware
+
+on:
+  push:
+    paths: ['watch/**', '.github/workflows/watch.yml']
+  pull_request:
+    paths: ['watch/**', '.github/workflows/watch.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: watch/.cache
+          key: watch-${{ runner.os }}-${{ hashFiles('watch/dependencies.json', 'watch/scripts/watch.py') }}
+      - name: Portable behavior tests
+        run: python watch/scripts/test.py
+      - name: Install pinned Arduino toolchain and vendor libraries
+        run: python watch/scripts/watch.py setup
+      - name: Exercise and render actual LVGL screens
+        run: python watch/scripts/test_ui.py
+      - name: Vendor display and touch smoke build
+        run: python watch/scripts/watch.py check-hardware
+      - name: Build watch firmware
+        run: python watch/scripts/watch.py build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-os-sx1262
+          path: |
+            watch/build/WatchOS/*.bin
+            watch/build/WatchOS/*.elf
+            watch/dependencies.json
+            watch/README.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-ui-validation
+          path: watch/build/ui-tests/*.png
+          if-no-files-found: error

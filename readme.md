@@ -1,5 +1,7 @@
 # Dashboard2.0
 
+**[T-Watch Ultra firmware](watch/README.md)** — standalone watch UI, alarms, settings, and power management.
+
 **[Download Android APK](https://github.com/AudacityMicro/Dashboard2.0/releases/latest/download/Dashboard-2.0.apk)**
 
 **[Download Windows widget](https://github.com/AudacityMicro/Dashboard2.0/releases/latest/download/Dashboard-Windows.zip)** · [Windows setup and build instructions](windows/README.md)
