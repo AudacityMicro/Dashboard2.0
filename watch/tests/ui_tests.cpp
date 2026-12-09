@@ -32,7 +32,11 @@ static void readTouch(lv_indev_t *, lv_indev_data_t *data) {
 static void advance(UI &ui) {
     // Exactly one sample per motion step; extra polls at the same coordinate
     // would insert artificial pauses and reset LVGL's gesture velocity.
-    lv_tick_inc(33); lv_indev_read(pointer); lv_timer_handler(); ui.tick();
+    lv_tick_inc(33); lv_indev_read(pointer);
+    // LVGL resumes this timer during a press, even in event mode, to service
+    // long presses. Pause it again so this harness never inserts extra samples.
+    lv_timer_pause(lv_indev_get_read_timer(pointer));
+    lv_timer_handler(); ui.tick();
     lv_point_t point{}; lv_indev_get_point(pointer, &point);
     char sample[160];
     snprintf(sample, sizeof(sample), "tick=%u point=%d,%d state=%d gesture=%d scrolling=%d\n", lv_tick_get(), point.x, point.y,
@@ -108,7 +112,9 @@ int main() {
     auto *page = lv_obj_get_child(lv_screen_active(), 0);
     const bool gestureBubbles = lv_obj_is_gesture_bubble(page);
     lv_area_t bounds{}; lv_obj_get_coords(page, &bounds);
+    const unsigned priorReads = reads;
     swipe(ui, 330, 250, 70, 250);
+    assert(reads - priorReads == 10);
     if (!findText(lv_screen_active(), "Alarms")) {
         std::cerr << inputTrace << "reads=" << reads << " gestures=" << gestures << " page bubble=" << gestureBubbles
                   << " bounds=" << bounds.x1 << ',' << bounds.y1 << ',' << bounds.x2 << ',' << bounds.y2 << '\n';
